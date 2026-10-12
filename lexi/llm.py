@@ -1,54 +1,14 @@
-import os
-
-from dotenv import load_dotenv
-from openai import OpenAI
-from lexi.languages import LANGUAGE_PROFILES
-
-load_dotenv()
-
-client = OpenAI()
+"""Language rules and orchestration, independent of the inference provider."""
+from lexi.languages import build_prompt
+from lexi.providers.base import ModelProvider
+from lexi.providers.ollama import OllamaProvider
 
 
-def rewrite_with_ai(
-    text: str,
-    language: str = "english",
-    intensity: int = 50
-) -> str:
-
-    if language not in LANGUAGE_PROFILES:
-        raise ValueError("Unsupported language")
-
-    if not 0 <= intensity <= 100:
-        raise ValueError("Intensity must be between 0 and 100")
-
+def rewrite_with_ai(text: str, language: str = "english", intensity: int = 50,
+                    provider: ModelProvider | None = None) -> str:
+    instructions = build_prompt(language, intensity)
+    if not text.strip():
+        raise ValueError("Please enter some text.")
     if intensity == 0:
         return text
-
-    profile = LANGUAGE_PROFILES[language]
-
-    instructions = f"""
-    You are Lexi, an etymology-aware rewriting assistant.
-
-    Language: {profile['name']}
-    Constraint: {profile['instructions']}
-
-    Rewriting intensity: {intensity}/100.
-
-    Low intensity:
-    Make minimal changes and prioritize natural language.
-
-    High intensity:
-    Strongly favor the specified etymological vocabulary.
-    Allow descriptive compounds when necessary.
-
-    Preserve the original meaning and grammatical correctness.
-    Return only the rewritten text.
-    """
-
-    response = client.responses.create(
-        model="gpt-4.1-mini",
-        instructions=instructions,
-        input=text
-    )
-
-    return response.output_text
+    return (provider or OllamaProvider()).generate(instructions, text)
