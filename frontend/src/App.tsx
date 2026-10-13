@@ -1,7 +1,37 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { getHealth, rewrite, type Health } from "./api";
 
 const sample = "The patients at the hospital are numerous.";
+
+type IconName = "spark" | "arrow" | "copy" | "check" | "book" | "refresh";
+
+function Icon({ name }: { name: IconName }) {
+  const paths: Record<IconName, string> = {
+    spark: "M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z",
+    arrow: "M5 12h14m-6-6 6 6-6 6",
+    copy: "M9 9h11v11H9V9Zm6-4H4v11",
+    check: "m5 12 4 4L19 6",
+    book: "M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z",
+    refresh:
+      "M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5",
+  };
+  return (
+    <svg
+      className="icon"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
 
 export default function App() {
   const [text, setText] = useState("");
@@ -78,157 +108,138 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#studio">
+        Skip to rewriting studio
+      </a>
       <header className="topbar">
         <a className="brand" href="/" aria-label="Lexi home">
           <span className="brand-mark">
-            l<span>·</span>
+            <Icon name="book" />
           </span>
-          lexi<span className="version">LAB / 001</span>
+          lexi<span className="version">LANGUAGE STUDIO</span>
         </a>
+        <nav aria-label="Main navigation">
+          <a className="nav-active" href="#studio">
+            Studio
+          </a>
+          <a href="#about">The idea</a>
+        </nav>
         <div
           className={`connection ${health?.inference.ready && !healthError ? "ready" : ""}`}
+          role="status"
         >
           <span className="status-dot" />
           {checking
-            ? "Checking local model"
+            ? "Checking connection"
             : health?.inference.ready && !healthError
-              ? "Local model ready"
-              : "Local setup needed"}
+              ? "Local AI connected"
+              : "Local AI offline"}
         </div>
       </header>
 
       <main>
-        <section className="intro">
-          <div className="eyebrow">
-            <span /> LANGUAGE, REIMAGINED
+        <section className="intro" aria-labelledby="hero-title">
+          <div className="intro-copy">
+            <div className="eyebrow">
+              <span /> A LINGUISTIC EXPLORATION STUDIO
+            </div>
+            <h1 id="hero-title">
+              Every word
+              <br />
+              <span>has a history.</span>
+            </h1>
+            <p>
+              Explore how word origins shape expression. Experiment with
+              vocabulary preferences and discover the traces of language contact
+              in everyday English.
+            </p>
+            <div className="intro-tags">
+              <span>
+                <Icon name="spark" /> Etymology-aware rewriting
+              </span>
+              <span>
+                <span className="tag-dot" /> Powered by local AI
+              </span>
+            </div>
           </div>
-          <h1>
-            Fresh words.
-            <br />
-            <span>Older roots.</span>
-          </h1>
-          <p>
-            Bring your English closer to its Germanic roots.
-            <br className="desktop-break" /> Rewrite with local AI, keeping your
-            meaning at the heart.
-          </p>
-          <div className="intro-tags">
-            <span>English → Germanic-root English</span>
-            <span>Runs on your machine</span>
-          </div>
+          <aside
+            className="history-card"
+            aria-label="Language and cultural exchange"
+          >
+            <div className="history-visual" aria-hidden="true">
+              <svg
+                className="connection-lines"
+                viewBox="0 0 360 160"
+                fill="none"
+              >
+                <path d="M30 80C100 80 95 34 180 34S250 80 330 80M30 80C100 80 95 126 180 126S250 80 330 80" />
+                <path d="M30 80h300" />
+              </svg>
+              <span className="history-node node-contact">contact</span>
+              <span className="history-node node-borrowing">borrowing</span>
+              <span className="history-node node-change">change</span>
+              <span className="history-node node-expression">expression</span>
+            </div>
+            <span className="micro-label">LANGUAGES IN CONVERSATION</span>
+            <h2>Shaped by exchange.</h2>
+            <p>
+              Words travel with people and ideas. Borrowing is part of what
+              makes language rich.
+            </p>
+          </aside>
         </section>
 
-        {setupMessage && (
-          <aside className="setup" aria-live="polite">
+        <form
+          id="studio"
+          className="studio"
+          onSubmit={submit}
+          aria-labelledby="studio-title"
+        >
+          <div className="studio-heading">
             <div>
-              <strong>Get your local workspace ready</strong>
-              <p>{setupMessage}</p>
-              <small>
-                Intensity 0 still works when the backend is running.
-              </small>
+              <span className="micro-label">THE WORKSPACE</span>
+              <h2 id="studio-title">A different way to say it.</h2>
             </div>
-            <button
-              type="button"
-              onClick={() => void checkHealth()}
-              disabled={checking}
-            >
-              {checking ? "Checking…" : "Check again ↻"}
-            </button>
-          </aside>
-        )}
-
-        <form onSubmit={submit}>
-          <div className="workspace">
-            <section className="text-panel input-panel">
-              <div className="panel-heading">
-                <label htmlFor="source">
-                  <span className="step">01</span> Your words
-                </label>
-                <button
-                  className="text-button"
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setText(sample);
-                    clearResult();
-                  }}
-                >
-                  Try an example ↗
-                </button>
-              </div>
-              <textarea
-                id="source"
-                placeholder="Write or paste something here…"
-                value={text}
-                maxLength={5000}
-                required
-                disabled={loading}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  clearResult();
-                }}
-              />
-              <div className="panel-footer">
-                <span>Modern English</span>
-                <span>{text.length.toLocaleString()} / 5,000 characters</span>
-              </div>
-            </section>
-            <section className="text-panel output-panel" aria-busy={loading}>
-              <div className="panel-heading">
-                <h2>
-                  <span className="step">02</span> Rooted anew
-                </h2>
-                <span className="output-badge">GERMANIC</span>
-              </div>
-              <div className="output" aria-live="polite">
-                {loading ? (
-                  <div className="empty-state">
-                    <span className="spinner" />
-                    <strong>Finding a new way to say it…</strong>
-                    <p>
-                      The first rewrite may take longer while the model loads.
-                    </p>
-                  </div>
-                ) : output ? (
-                  <p className="result">{output}</p>
-                ) : (
-                  <div className="empty-state">
-                    <span className="root-symbol" aria-hidden="true">
-                      ✳
-                    </span>
-                    <strong>A new take on your words</strong>
-                    <p>
-                      Your rewritten text will appear here.
-                      <br />
-                      Same thought. A different set of roots.
-                    </p>
-                  </div>
-                )}
-              </div>
-              <div className="panel-footer">
-                <span>
-                  {output
-                    ? resultIntensity === 0
-                      ? "Original text · unchanged"
-                      : `Rewritten at strength ${resultIntensity}`
-                    : "Your meaning comes first"}
-                </span>
-                {output && (
-                  <button
-                    className="text-button"
-                    type="button"
-                    onClick={() => void copyOutput()}
-                  >
-                    {copied ? "Copied ✓" : "Copy text ⧉"}
-                  </button>
-                )}
-              </div>
-            </section>
+            <span className="studio-version">
+              ENGLISH EXPERIMENT <span>01</span>
+            </span>
           </div>
+
+          {setupMessage && (
+            <aside className="setup" aria-live="polite">
+              <div className="setup-content">
+                <span className="setup-indicator" />
+                <div>
+                  <strong>
+                    {healthError
+                      ? "Your studio is waiting for the backend."
+                      : "Connect your local model to start exploring."}
+                  </strong>
+                  <details>
+                    <summary>View setup instructions</summary>
+                    <p>{setupMessage}</p>
+                    <small>
+                      With the backend running, strength 0 works without a
+                      model.
+                    </small>
+                  </details>
+                </div>
+              </div>
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => void checkHealth()}
+                disabled={checking}
+              >
+                <Icon name="refresh" />
+                {checking ? "Checking…" : "Check connection"}
+              </button>
+            </aside>
+          )}
 
           <div className="controls">
             <div className="language-control">
-              <label htmlFor="language">Language</label>
+              <label htmlFor="language">Input language</label>
               <select
                 id="language"
                 value={language}
@@ -240,14 +251,22 @@ export default function App() {
               >
                 <option value="english">English</option>
               </select>
-              <small>More languages, down the road.</small>
+            </div>
+            <div className="preference-control">
+              <span className="control-label">Vocabulary preference</span>
+              <span className="preference-value">
+                <span className="preference-dot" /> Germanic-origin words
+              </span>
             </div>
             <div className="intensity-control">
               <div className="slider-heading">
                 <label htmlFor="intensity">Rewriting strength</label>
                 <span>
-                  {strength} <b>{intensity}</b>
-                  <span className="out-of"> / 100</span>
+                  {strength}{" "}
+                  <b>
+                    {intensity}
+                    <span className="out-of"> / 100</span>
+                  </b>
                 </span>
               </div>
               <input
@@ -257,27 +276,140 @@ export default function App() {
                 max="100"
                 value={intensity}
                 disabled={loading}
+                aria-describedby="strength-note"
+                aria-valuetext={`${intensity} out of 100, ${strength.toLowerCase()}`}
+                style={{ "--range-progress": `${intensity}%` } as CSSProperties}
                 onChange={(event) => {
                   setIntensity(Number(event.target.value));
                   clearResult();
                 }}
               />
               <div className="range-labels">
-                <span>Keep it familiar</span>
-                <span>Go back to the roots</span>
+                <span>Fewer changes</span>
+                <span>More changes</span>
               </div>
             </div>
+          </div>
+
+          <div className="workspace">
+            <section className="text-panel input-panel">
+              <div className="panel-heading">
+                <label htmlFor="source">
+                  <span className="step">01</span> Original text
+                </label>
+                <button
+                  className="text-button"
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setText(sample);
+                    clearResult();
+                  }}
+                >
+                  Try an example
+                  <Icon name="arrow" />
+                </button>
+              </div>
+              <textarea
+                id="source"
+                placeholder="A sentence. A thought. Something to explore…"
+                value={text}
+                maxLength={5000}
+                required
+                disabled={loading}
+                aria-describedby="input-hint"
+                onChange={(event) => {
+                  setText(event.target.value);
+                  clearResult();
+                }}
+              />
+              <div className="panel-footer">
+                <span id="input-hint">Write or paste your English text</span>
+                <span>{text.length.toLocaleString()} / 5,000</span>
+              </div>
+            </section>
+            <section
+              className="text-panel output-panel"
+              aria-busy={loading}
+              aria-labelledby="output-title"
+            >
+              <div className="panel-heading">
+                <h3 id="output-title">
+                  <span className="step">02</span> Rewritten text
+                </h3>
+                <span className="output-badge">
+                  <Icon name="spark" />
+                  {output && resultIntensity === 0 ? "UNCHANGED" : "AI REWRITE"}
+                </span>
+              </div>
+              <div className="output" aria-live="polite" aria-atomic="true">
+                {loading ? (
+                  <div className="empty-state">
+                    <span className="spinner" />
+                    <strong>Exploring new wording…</strong>
+                    <p>
+                      The first rewrite can take a little longer
+                      <br />
+                      while your local model loads.
+                    </p>
+                  </div>
+                ) : output ? (
+                  <p className="result">{output}</p>
+                ) : (
+                  <div className="empty-state">
+                    <span className="empty-icon">
+                      <Icon name="spark" />
+                    </span>
+                    <strong>Another expression. A new perspective.</strong>
+                    <p>
+                      Your rewrite will appear here.
+                      <br />
+                      Compare the wording and see what changes.
+                    </p>
+                  </div>
+                )}
+              </div>
+              <div className="panel-footer">
+                <span>
+                  {output
+                    ? resultIntensity === 0
+                      ? "Original text · unchanged"
+                      : `Generated at strength ${resultIntensity}`
+                    : "Ready for your first experiment"}
+                </span>
+                {output && (
+                  <button
+                    className="text-button"
+                    type="button"
+                    onClick={() => void copyOutput()}
+                  >
+                    <Icon name={copied ? "check" : "copy"} />
+                    {copied ? "Copied" : "Copy text"}
+                  </button>
+                )}
+              </div>
+            </section>
+          </div>
+
+          <div className="action-row">
+            <p id="strength-note" className="strength-note">
+              Strength guides how much wording changes, not a percentage of word
+              origins.
+              <br />
+              <span>At 0, your text stays exactly as written.</span>
+            </p>
             <button
               className="generate"
               disabled={loading || !text.trim()}
               type="submit"
             >
+              <Icon name="spark" />
               {loading
                 ? "Rewriting…"
                 : intensity === 0
-                  ? "Keep original"
-                  : "Rewrite text"}
-              <span aria-hidden="true">↗</span>
+                  ? "Keep original text"
+                  : "Explore a rewrite"}
+              <Icon name="arrow" />
             </button>
           </div>
           {error && (
@@ -285,45 +417,53 @@ export default function App() {
               {error}
             </div>
           )}
-          <p className="strength-note">
-            Strength guides how boldly vocabulary changes. It isn’t a percentage
-            of Germanic words. At 0, your text stays exactly as written.
-          </p>
+          <div className="studio-footnote">
+            <span className="footnote-mark">i</span>
+            <p>
+              This experiment favors Germanic-origin vocabulary. It explores one
+              influence on English; borrowed words are equally part of the
+              language.
+            </p>
+          </div>
         </form>
 
-        <section className="about-strip" aria-label="How Lexi works">
-          <div>
-            <span>01 / THE IDEA</span>
-            <h3>A little closer to the roots.</h3>
+        <section
+          id="about"
+          className="about-strip"
+          aria-label="About the exploration"
+        >
+          <article>
+            <span className="micro-label">01 / DISCOVER</span>
+            <h3>Language carries connections.</h3>
             <p>
-              Favor words such as “help” over “assistance” and “begin” over
-              “commence.”
+              Contact between cultures and civilizations shapes the words we
+              share. Explore vocabulary as a record of that exchange.
             </p>
-          </div>
-          <div>
-            <span>02 / THE APPROACH</span>
-            <h3>Context over word swapping.</h3>
+          </article>
+          <article>
+            <span className="micro-label">02 / EXPERIMENT</span>
+            <h3>Change the lens, keep the thought.</h3>
             <p>
-              Local Qwen finds new wording, guided by meaning, grammar, and your
-              chosen strength.
+              Adjust rewriting strength to see how expression shifts. Lexi asks
+              local AI to preserve your meaning and grammar.
             </p>
-          </div>
-          <div>
-            <span>03 / THE FINE PRINT</span>
-            <h3>Explore, then read it through.</h3>
+          </article>
+          <article>
+            <span className="micro-label">03 / REFLECT</span>
+            <h3>Stay curious. Read critically.</h3>
             <p>
-              AI can shift meaning or choose the wrong roots. Etymologies are
-              not independently verified.
+              AI can misread meaning or word origins. Review each rewrite;
+              etymologies are not independently verified.
             </p>
-          </div>
+          </article>
         </section>
       </main>
       <footer>
         <span className="footer-brand">
-          lexi <span>Small words. Deep roots.</span>
+          lexi<span>A space for linguistic curiosity.</span>
         </span>
-        <span>
-          LOCAL FIRST <span className="footer-dot">·</span> ENGLISH MVP
+        <span className="footer-meta">
+          LOCAL AI<span className="footer-dot">/</span>ENGLISH MVP
         </span>
       </footer>
     </div>

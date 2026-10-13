@@ -1,6 +1,8 @@
 # Lexi
 
-Lexi is a local AI writing lab for etymologically constrained rewriting. The English-only MVP favors Germanic-origin vocabulary while asking the model to preserve meaning and grammar.
+Lexi is a local AI linguistic exploration studio for etymology-aware text rewriting. It invites curiosity about word histories, language evolution, and contact between cultures and civilizations. Vocabulary preferences are an experimental lens; borrowed words are equally legitimate parts of a language.
+
+The English-only MVP experiments with a preference for Germanic-origin vocabulary while asking the model to preserve meaning and grammar. Its dark studio interface separates the original text from the rewrite, with controls for language and rewriting strength.
 
 > Input: The patients at the hospital are numerous.
 >
